@@ -1,0 +1,214 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "IBM Plex Sans Arabic", system-ui, -apple-system, sans-serif;
+  --font-display: "Readex Pro", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  /* Crisp Emerald Real-Estate Palette matching reference design */
+  --color-b2-canvas: #f3f6f5;
+  --color-b2-surface: #ffffff;
+  --color-b2-border: #e3e9e7;
+  --color-b2-ink: #10201b;
+  --color-b2-muted: #5b6d67;
+
+  /* Primary emerald brand token (mapped to b2-petrol for consistent reuse) */
+  --color-b2-emerald: #118a68;
+  --color-b2-emerald-dark: #0c6f53;
+  --color-b2-emerald-deep: #093529;
+  --color-b2-emerald-soft: #e8f5f0;
+
+  --color-b2-petrol: #118a68;
+  --color-b2-petrol-dark: #0c6f53;
+  --color-b2-bronze: #a16f37;
+  --color-b2-bronze-soft: #fbf4ea;
+}
+
+@layer base {
+  html {
+    direction: rtl;
+    font-family: var(--font-sans);
+    background-color: var(--color-b2-canvas);
+    color: var(--color-b2-ink);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+  }
+
+  body {
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-color: var(--color-b2-canvas);
+  }
+
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* Crisp elevated white card surfaces (replacing translucent mist glass) */
+.b2-card,
+.b2-glass {
+  background: #ffffff;
+  border: 1px solid #e3e9e7;
+  box-shadow: 0 2px 10px rgba(16, 32, 27, 0.04);
+}
+
+.b2-card-strong,
+.b2-glass-strong {
+  background: #ffffff;
+  border: 1px solid #dce4e1;
+  box-shadow: 0 6px 22px rgba(16, 32, 27, 0.06);
+}
+
+.b2-glass-subtle {
+  background: #f8faf9;
+  border: 1px solid #e3e9e7;
+}
+
+.b2-emerald-header {
+  background: linear-gradient(135deg, #13926e 0%, #0e7c5d 100%);
+  box-shadow: 0 2px 12px rgba(14, 124, 93, 0.18);
+}
+
+/* Safe non-blurred surface used strictly over WebGL canvases */
+.b2-webgl-hud {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(16, 32, 27, 0.12);
+  box-shadow: 0 10px 28px rgba(16, 32, 27, 0.12);
+}
+
+/* Floating frosted glass pill bottom navigation bar */
+.b2-floating-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.58) 0%,
+    rgba(241, 246, 248, 0.42) 100%
+  );
+  backdrop-filter: blur(18px) saturate(200%);
+  -webkit-backdrop-filter: blur(18px) saturate(200%);
+  border: 1px solid rgba(255, 255, 255, 0.78);
+  box-shadow:
+    0 12px 32px rgba(16, 32, 27, 0.14),
+    0 2px 8px rgba(16, 32, 27, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.b2-floating-dock-active {
+  background: linear-gradient(
+    180deg,
+    rgba(244, 255, 250, 0.8) 0%,
+    rgba(213, 252, 234, 0.65) 100%
+  );
+  box-shadow:
+    0 0 20px rgba(16, 185, 129, 0.34),
+    0 4px 12px rgba(16, 185, 129, 0.18),
+    inset 0 1px 1px rgba(255, 255, 255, 0.92);
+}
+
+/* Interactive sliding liquid glass droplet inside FloatingGlassDock */
+.b2-floating-dock-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(244, 255, 250, 0.76) 0%,
+    rgba(205, 250, 230, 0.62) 100%
+  );
+  backdrop-filter: blur(10px) saturate(190%);
+  -webkit-backdrop-filter: blur(10px) saturate(190%);
+  border: 1px solid rgba(255, 255, 255, 0.88);
+  box-shadow:
+    0 0 22px rgba(16, 185, 129, 0.36),
+    0 6px 14px rgba(16, 185, 129, 0.18),
+    inset 0 1px 2px rgba(255, 255, 255, 0.95),
+    inset 0 -2px 6px rgba(16, 185, 129, 0.14);
+}
+
+.b2-floating-dock-lens-active {
+  background: linear-gradient(
+    180deg,
+    rgba(232, 255, 245, 0.74) 0%,
+    rgba(176, 246, 217, 0.56) 100%
+  );
+  box-shadow:
+    0 0 32px rgba(16, 185, 129, 0.52),
+    0 10px 24px rgba(16, 185, 129, 0.24),
+    inset 0 2px 4px rgba(255, 255, 255, 0.95),
+    inset 0 -3px 8px rgba(16, 185, 129, 0.22);
+}
+
+/* Interactive rotating orbital rings for B2Logo */
+@keyframes b2-orbit-flow {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -280;
+  }
+}
+
+@keyframes b2-orbit-flow-rev {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 240;
+  }
+}
+
+.b2-orbit-ring {
+  animation: b2-orbit-flow 5.5s linear infinite;
+}
+
+.b2-orbit-ring-rev {
+  animation: b2-orbit-flow-rev 7.5s linear infinite;
+}
+
+.b2-logo-interactive:hover .b2-orbit-ring,
+.b2-logo-interactive:active .b2-orbit-ring {
+  animation-duration: 1.8s;
+}
+
+.b2-logo-interactive:hover .b2-orbit-ring-rev,
+.b2-logo-interactive:active .b2-orbit-ring-rev {
+  animation-duration: 2.5s;
+}
+
+.b2-logo-towers {
+  transition: transform 380ms cubic-bezier(0.22, 1.28, 0.36, 1);
+  transform-origin: 60px 52px;
+}
+
+.b2-logo-interactive:hover .b2-logo-towers {
+  transform: translateY(-2px) scale(1.035);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Clean custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(16, 32, 27, 0.16);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(16, 32, 27, 0.28);
+}

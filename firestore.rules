@@ -1,0 +1,250 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Core Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mba5511ama@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidGovernorate(code) {
+      return code in [
+        'baghdad', 'erbil', 'kirkuk', 'sulaymaniyah',
+        'basra', 'najaf', 'karbala', 'ninawa', 'duhok'
+      ];
+    }
+
+    function hasActiveOffice() {
+      return exists(/databases/$(database)/documents/offices/$(request.auth.uid)) &&
+        get(/databases/$(database)/documents/offices/$(request.auth.uid)).data.status == 'active';
+    }
+
+    function callerGovernorate() {
+      return get(/databases/$(database)/documents/offices/$(request.auth.uid)).data.governorate;
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidOffice(data) {
+      return data.keys().hasAll([
+          'ownerUid', 'officeName', 'licenseNumber', 'phone',
+          'district', 'governorate', 'governorateLocked',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'ownerUid', 'officeName', 'licenseNumber', 'phone',
+          'district', 'governorate', 'governorateLocked',
+          'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.officeName is string && data.officeName.size() >= 2 && data.officeName.size() <= 120 &&
+        data.licenseNumber is string && data.licenseNumber.size() >= 3 && data.licenseNumber.size() <= 40 &&
+        data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 25 &&
+        data.district is string && data.district.size() <= 100 &&
+        isValidGovernorate(data.governorate) &&
+        data.governorateLocked is bool &&
+        data.status in ['pending', 'active', 'suspended'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProperty(data) {
+      return data.keys().hasAll([
+          'officeId', 'ownerUid', 'officeName', 'governorate',
+          'title', 'description', 'txType', 'category', 'district',
+          'priceUsd', 'areaSqm', 'bedrooms', 'bathrooms', 'floors',
+          'visibility', 'status', 'imageUrl', 'features',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'officeId', 'ownerUid', 'officeName', 'governorate',
+          'title', 'description', 'txType', 'category', 'district',
+          'priceUsd', 'areaSqm', 'bedrooms', 'bathrooms', 'floors',
+          'visibility', 'status', 'imageUrl', 'features',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.officeId is string && data.officeId.size() <= 128 && data.officeId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.ownerUid is string && data.ownerUid.size() <= 128 && data.ownerUid.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.officeName is string && data.officeName.size() >= 2 && data.officeName.size() <= 120 &&
+        isValidGovernorate(data.governorate) &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 140 &&
+        data.description is string && data.description.size() >= 10 && data.description.size() <= 2000 &&
+        data.txType in ['sale', 'rent'] &&
+        data.category in ['villa', 'apartment', 'commercial', 'office_space', 'land'] &&
+        data.district is string && data.district.size() >= 2 && data.district.size() <= 100 &&
+        data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 500000000 &&
+        data.areaSqm is number && data.areaSqm > 0 && data.areaSqm <= 1000000 &&
+        data.bedrooms is int && data.bedrooms >= 0 && data.bedrooms <= 40 &&
+        data.bathrooms is int && data.bathrooms >= 0 && data.bathrooms <= 40 &&
+        data.floors is int && data.floors >= 1 && data.floors <= 120 &&
+        data.visibility in ['private', 'network'] &&
+        data.status in ['available', 'reserved', 'closed', 'archived'] &&
+        data.imageUrl is string && data.imageUrl.size() <= 500 &&
+        (data.imageUrl == '' || data.imageUrl.matches('^(/src/assets/|https://).*')) &&
+        data.features is list && data.features.size() <= 12 &&
+        (data.features.size() == 0 || (data.features[0] is string && data.features[0].size() <= 60)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'actorUid', 'targetOfficeId', 'action', 'reason', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'actorUid', 'targetOfficeId', 'action', 'previousGovernorate',
+          'newGovernorate', 'reason', 'createdAt'
+        ]) &&
+        data.actorUid is string && data.actorUid.size() <= 128 && data.actorUid == request.auth.uid &&
+        data.targetOfficeId is string && data.targetOfficeId.size() <= 128 &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 80 &&
+        (!('previousGovernorate' in data) || (data.previousGovernorate is string && data.previousGovernorate.size() <= 40)) &&
+        (!('newGovernorate' in data) || (data.newGovernorate is string && data.newGovernorate.size() <= 40)) &&
+        data.reason is string && data.reason.size() >= 5 && data.reason.size() <= 500 &&
+        data.createdAt is timestamp;
+    }
+
+    // ---- Admins Allowlist ----
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isAdmin() || (isVerified() && request.auth.uid == adminUid));
+      allow list, create, update, delete: if isAdmin();
+    }
+
+    // ---- Offices (Strict Isolation + Permanent Governorate Lock) ----
+    match /offices/{officeId} {
+      allow get: if isValidId(officeId) && isSignedIn() && (
+        request.auth.uid == officeId || isAdmin()
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.ownerUid == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+        isValidId(officeId) &&
+        officeId == request.auth.uid &&
+        isValidOffice(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().governorateLocked == true &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isSignedIn() &&
+        isValidId(officeId) &&
+        isValidOffice(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Admin emergency governorate override or status management
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'officeName', 'phone', 'district', 'governorate', 'governorateLocked', 'status', 'updatedAt'
+          ])) ||
+          // Office owner can only update profile details; governorate stays permanently locked
+          (request.auth.uid == officeId &&
+            incoming().governorate == existing().governorate &&
+            incoming().governorateLocked == existing().governorateLocked &&
+            incoming().status == existing().status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'officeName', 'phone', 'district', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(officeId);
+    }
+
+    // ---- Properties (Isolated per Office & Locked Governorate) ----
+    match /properties/{propertyId} {
+      allow get: if isValidId(propertyId) && isSignedIn() && (
+        isAdmin() ||
+        existing().ownerUid == request.auth.uid ||
+        (existing().visibility == 'network' &&
+          existing().status != 'archived' &&
+          hasActiveOffice() &&
+          existing().governorate == callerGovernorate())
+      );
+
+      allow list: if isSignedIn() && (
+        isAdmin() ||
+        resource.data.ownerUid == request.auth.uid ||
+        (resource.data.visibility == 'network' &&
+          resource.data.status != 'archived' &&
+          hasActiveOffice() &&
+          resource.data.governorate == callerGovernorate())
+      );
+
+      allow create: if isSignedIn() &&
+        isValidId(propertyId) &&
+        isValidProperty(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().officeId == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        hasActiveOffice() &&
+        incoming().governorate == callerGovernorate();
+
+      allow update: if isSignedIn() &&
+        isValidId(propertyId) &&
+        isValidProperty(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().officeId == existing().officeId &&
+        incoming().governorate == existing().governorate &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'description', 'txType', 'category', 'district',
+            'priceUsd', 'areaSqm', 'bedrooms', 'bathrooms', 'floors',
+            'visibility', 'status', 'imageUrl', 'features', 'officeName', 'updatedAt'
+          ])) ||
+          (existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'description', 'txType', 'category', 'district',
+              'priceUsd', 'areaSqm', 'bedrooms', 'bathrooms', 'floors',
+              'visibility', 'status', 'imageUrl', 'features', 'officeName', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if isValidId(propertyId) && isSignedIn() && (
+        isAdmin() || existing().ownerUid == request.auth.uid
+      );
+    }
+
+    // ---- Immutable Admin Audit Logs ----
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isAdmin() &&
+        isValidId(logId) &&
+        isValidAuditLog(incoming()) &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

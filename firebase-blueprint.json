@@ -1,0 +1,265 @@
+{
+  "entities": {
+    "Office": {
+      "title": "Office",
+      "description": "Licensed real estate office account with permanently locked governorate.",
+      "type": "object",
+      "properties": {
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the office owner.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "officeName": {
+          "type": "string",
+          "description": "Display name of the real estate office.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "licenseNumber": {
+          "type": "string",
+          "description": "Official Iraqi brokerage license number.",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "phone": {
+          "type": "string",
+          "description": "Contact phone number.",
+          "minLength": 7,
+          "maxLength": 25
+        },
+        "district": {
+          "type": "string",
+          "description": "Primary neighborhood or district.",
+          "maxLength": 100
+        },
+        "governorate": {
+          "type": "string",
+          "description": "Permanently locked Iraqi governorate code.",
+          "enum": [
+            "baghdad",
+            "erbil",
+            "kirkuk",
+            "sulaymaniyah",
+            "basra",
+            "najaf",
+            "karbala",
+            "ninawa",
+            "duhok"
+          ]
+        },
+        "governorateLocked": {
+          "type": "boolean",
+          "description": "Always true after onboarding; only Admin can override governorate."
+        },
+        "status": {
+          "type": "string",
+          "description": "Account status controlled by Admin.",
+          "enum": ["pending", "active", "suspended"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerUid",
+        "officeName",
+        "licenseNumber",
+        "phone",
+        "district",
+        "governorate",
+        "governorateLocked",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Property": {
+      "title": "Property",
+      "description": "B2B real estate listing strictly bound to one office and its locked governorate.",
+      "type": "object",
+      "properties": {
+        "officeId": {
+          "type": "string",
+          "description": "Document ID of the owning office.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owning office.",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "officeName": {
+          "type": "string",
+          "description": "Cached name of the owning office.",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "governorate": {
+          "type": "string",
+          "description": "Must match owning office locked governorate.",
+          "enum": [
+            "baghdad",
+            "erbil",
+            "kirkuk",
+            "sulaymaniyah",
+            "basra",
+            "najaf",
+            "karbala",
+            "ninawa",
+            "duhok"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 140
+        },
+        "description": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 2000
+        },
+        "txType": {
+          "type": "string",
+          "enum": ["sale", "rent"]
+        },
+        "category": {
+          "type": "string",
+          "enum": ["villa", "apartment", "commercial", "office_space", "land"]
+        },
+        "district": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "priceUsd": {
+          "type": "number"
+        },
+        "areaSqm": {
+          "type": "number"
+        },
+        "bedrooms": {
+          "type": "integer"
+        },
+        "bathrooms": {
+          "type": "integer"
+        },
+        "floors": {
+          "type": "integer"
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["private", "network"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "reserved", "closed", "archived"]
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "features": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "officeId",
+        "ownerUid",
+        "officeName",
+        "governorate",
+        "title",
+        "description",
+        "txType",
+        "category",
+        "district",
+        "priceUsd",
+        "areaSqm",
+        "bedrooms",
+        "bathrooms",
+        "floors",
+        "visibility",
+        "status",
+        "imageUrl",
+        "features",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Immutable admin audit log recording emergency governorate overrides and account status changes.",
+      "type": "object",
+      "properties": {
+        "actorUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "targetOfficeId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "previousGovernorate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "newGovernorate": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["actorUid", "targetOfficeId", "action", "reason", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/offices/{officeId}": {
+      "schema": { "$ref": "#/entities/Office" },
+      "description": "Office account records keyed by owner Firebase Auth UID with permanent governorate lock."
+    },
+    "/properties/{propertyId}": {
+      "schema": { "$ref": "#/entities/Property" },
+      "description": "Real estate listings strictly isolated by owning office and locked governorate."
+    },
+    "/auditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Admin-only audit trail for emergency governorate overrides."
+    },
+    "/admins/{adminUid}": {
+      "schema": { "$ref": "#/entities/Office" },
+      "description": "Trusted admin allowlist documents checked by security rules."
+    }
+  }
+}
